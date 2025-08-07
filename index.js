@@ -40,7 +40,6 @@ app.post('/register', async (req, res) => {
         const result = await db.query('SELECT * FROM users WHERE email = $1', [
             username,
         ]);
-        console.log(result);
 
         if (result.rows.length > 0) {
             res.redirect('/login');
@@ -62,8 +61,32 @@ app.post('/register', async (req, res) => {
     }
 });
 
-app.post('/login', (req, res) => {
-    console.log(req.body);
+app.post('/login', async (req, res) => {
+    const { username, password } = req.body;
+
+    try {
+        const result = await db.query('SELECT * FROM users WHERE email = $1', [
+            username,
+        ]);
+        console.log(result);
+        const usersPassword = result.rows[0].password;
+        if (result.rows.length < 0) {
+            res.send('Incorrect username or password.');
+        } else {
+            bcrypt.compare(password, usersPassword, async (error, valid) => {
+                if (error) {
+                    console.log('Error comparing passwords ', error);
+                }
+                if (valid) {
+                    res.render('secret.ejs');
+                } else {
+                    res.send('Incorrect username or password.');
+                }
+            });
+        }
+    } catch (error) {
+        console.log(error);
+    }
 });
 
 app.listen(port, () => {
