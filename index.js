@@ -2,17 +2,19 @@ import express from 'express';
 import bodyParser from 'body-parser';
 import env from 'dotenv';
 import pg from 'pg';
+import bcrypt from 'bcrypt';
 
 const app = express();
 const port = 3000;
+const saltRounds = 10;
 env.config();
 
 const db = new pg.Client({
-    user: PG_USER,
-    host: PG_HOST,
-    database: PG_DATABASE,
-    password: PG_PASSWORD,
-    port: PR_PORT,
+    user: process.env.PG_USER,
+    host: process.env.PG_HOST,
+    database: process.env.PG_DATABASE,
+    password: process.env.PG_PASSWORD,
+    port: process.env.PR_PORT,
 });
 db.connect();
 
@@ -20,10 +22,47 @@ app.use(bodyParser.urlencoded({ extended: true }));
 app.use(express.static('public'));
 
 app.get('/', (req, res) => {
-    res.render('index.html');
+    res.render('home.ejs');
 });
 
-app.post('/submit', (req, res) => {
+app.get('/register', (req, res) => {
+    res.render('register.ejs');
+});
+
+app.get('/login', (req, res) => {
+    res.render('login.ejs');
+});
+
+app.post('/register', async (req, res) => {
+    const { username, password } = req.body;
+
+    try {
+        const result = await db.query('SELECT * FROM users WHERE email = $1', [
+            username,
+        ]);
+        console.log(result);
+
+        if (result.rows.length > 0) {
+            res.redirect('/login');
+        } else {
+            bcrypt.hash(password, saltRounds, async (error, hash) => {
+                if (error) {
+                    console.log('Error hashing password:', error);
+                } else {
+                    await db.query(
+                        'INSERT INTO users (email, password) VALUES ($1, $2)',
+                        [username, hash]
+                    );
+                    res.render('secret.ejs');
+                }
+            });
+        }
+    } catch (error) {
+        console.log(error);
+    }
+});
+
+app.post('/login', (req, res) => {
     console.log(req.body);
 });
 
