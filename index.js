@@ -68,7 +68,6 @@ app.post('/login', async (req, res) => {
         const result = await db.query('SELECT * FROM users WHERE email = $1', [
             username,
         ]);
-        console.log(result);
         const usersPassword = result.rows[0].password;
         if (result.rows.length < 0) {
             res.send('Incorrect username or password.');
